@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package cce.v1.ucm;
+
+option go_package = "github.com/thinkbattleground/cce/pkg/protocol/v1/ucm";
+
+enum SymbolKind {
+  SYMBOL_KIND_UNSPECIFIED = 0;
+  SYMBOL_KIND_MODULE = 1;
+  SYMBOL_KIND_PACKAGE = 2;
+  SYMBOL_KIND_CLASS = 3;
+  SYMBOL_KIND_STRUCT = 4;
+  SYMBOL_KIND_INTERFACE = 5;
+  SYMBOL_KIND_FUNCTION = 6;
+  SYMBOL_KIND_METHOD = 7;
+  SYMBOL_KIND_VARIABLE = 8;
+  SYMBOL_KIND_ANNOTATION = 9;
+}
+
+enum RelationType {
+  RELATION_TYPE_UNSPECIFIED = 0;
+  RELATION_TYPE_CONTAINS = 1;     // e.g. Class contains Method
+  RELATION_TYPE_CALLS = 2;        // e.g. Function A calls Function B
+  RELATION_TYPE_IMPLEMENTS = 3;   // e.g. Class C implements Interface D
+  RELATION_TYPE_REFERENCES = 4;   // e.g. Function reads Variable
+  RELATION_TYPE_IMPORTS = 5;      // e.g. File A imports File B
+}
+
+message Location {
+  string file_path = 1;
+  int32 start_line = 2;
+  int32 start_column = 3;
+  int32 end_line = 4;
+  int32 end_column = 5;
+}
+
+message CodeUnit {
+  string id = 1;                      // Globally unique deterministic hash
+  SymbolKind kind = 2;
+  string name = 3;
+  string fully_qualified_name = 4;
+  Location location = 5;
+  string signature = 6;
+  string documentation = 7;
+  map<string, string> properties = 8; // Extensible metadata (annotations, modifiers)
+}
+
+message Relationship {
+  string from_id = 1;                 // CodeUnit ID
+  string to_id = 2;                   // CodeUnit ID
+  RelationType type = 3;
+  Location location = 4;              // Precise code location of the relation
+}
+
+message UniversalCodePayload {
+  string repository_id = 1;
+  string commit_sha = 2;
+  repeated CodeUnit units = 3;
+  repeated Relationship relationships = 4;
+}

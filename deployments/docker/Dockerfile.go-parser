@@ -1,0 +1,14 @@
+# Build stage
+FROM golang:1.22-alpine AS builder
+WORKDIR /app
+COPY go.work go.work
+COPY shared/ shared/
+COPY plugins/go-parser/ plugins/go-parser/
+RUN CGO_ENABLED=0 GOOS=linux go build -o go-parser ./plugins/go-parser/main.go
+
+# Run stage
+FROM alpine:3.19
+WORKDIR /app
+COPY --from=builder /app/go-parser .
+EXPOSE 50052
+ENTRYPOINT ["./go-parser"]
