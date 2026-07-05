@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package cce.plugin.v1;
+
+option go_package = "github.com/thinkbattleground/cce/pkg/protocol/v1/plugin";
+
+import "v1/ucm.proto";
+
+service LanguageParserPlugin {
+  rpc GetMetadata(Empty) returns (PluginMetadata);
+  rpc ParseFile(ParseRequest) returns (ParseResponse);
+}
+
+message Empty {}
+
+message PluginMetadata {
+  string name = 1;
+  string version = 2;
+  repeated string supported_extensions = 3;
+}
+
+message ParseRequest {
+  string file_path = 1;
+  bytes file_content = 2;
+}
+
+message ParseResponse {
+  cce.v1.ucm.UniversalCodePayload payload = 1;
+  repeated string parsing_errors = 2;
+}

@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: Codebase Context Engine (CCE) API
+  version: 1.0.0
+  description: REST API for querying structural code context, call graphs, endpoints, database actions, and owners.
+paths:
+  /api/v1/repositories:
+    post:
+      summary: Register a new repository for indexing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - clone_url
+              properties:
+                name:
+                  type: string
+                clone_url:
+                  type: string
+                branch:
+                  type: string
+                  default: main
+      responses:
+        '202':
+          description: Indexing job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  repository_id:
+                    type: string
+                  status:
+                    type: string
+
+  /api/v1/search/symbols:
+    get:
+      summary: Find symbols in the indexed codebase
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [CLASS, FUNCTION, STRUCT, INTERFACE]
+      responses:
+        '200':
+          description: List of matched symbols
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    kind:
+                      type: string
+                    file_path:
+                      type: string
+                    start_line:
+                      type: integer
+                    end_line:
+                      type: integer
+
+  /api/v1/context/symbol:
+    post:
+      summary: Retrieve a rich context payload optimized for AI Agents and IDEs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [repository_id, symbol_name]
+              properties:
+                repository_id:
+                  type: string
+                commit_sha:
+                  type: string
+                symbol_name:
+                  type: string
+                depth_limits:
+                  type: object
+                  properties:
+                    call_graph:
+                      type: integer
+                      default: 2
+                    dependencies:
+                      type: integer
+                      default: 1
+                include_infrastructure:
+                  type: boolean
+                  default: true
+                include_ownership:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Context block containing symbol code, dependency mappings, databases, and owners.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  target_symbol:
+                    type: object
+                  context_relationships:
+                    type: object
+
+  /api/v1/graph/traverse:
+    get:
+      summary: Get relationships (e.g. Callers, Implementations)
+      parameters:
+        - name: symbol_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: direction
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [UPSTREAM, DOWNSTREAM]
+        - name: max_depth
+          in: query
+          schema:
+            type: integer
+            default: 3
+      responses:
+        '200':
+          description: Returns nodes and edges array
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nodes:
+                    type: array
+                    items:
+                      type: object
+                  edges:
+                    type: array
+                    items:
+                      type: object
+
+  /api/v1/analysis/impact:
+    get:
+      summary: Identify downstream impacts of changing a symbol
+      parameters:
+        - name: symbol_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Return affected files, functions, and teams
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  affected_items:
+                    type: array
+                    items:
+                      type: object
+                  risk_index:
+                    type: number

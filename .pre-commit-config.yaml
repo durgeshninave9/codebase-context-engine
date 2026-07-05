@@ -1,0 +1,22 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v1.59.1
+    hooks:
+      - id: golangci-lint
+        entry: golangci-lint run --new-from-rev=HEAD~1
+
+  - repo: https://github.com/bufbuild/buf
+    rev: v1.32.0
+    hooks:
+      - id: buf-lint
+        name: buf lint
+        entry: buf lint
+        files: \.proto$
